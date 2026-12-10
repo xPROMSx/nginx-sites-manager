@@ -1,0 +1,5 @@
+.artifacts/
+*.log
+*.tmp
+*.key
+*.pem
