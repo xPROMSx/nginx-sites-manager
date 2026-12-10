@@ -105,19 +105,23 @@ def verify_https(domain):
     assert (lineage(domain) / 'fullchain.pem').is_file()
     served(domain, index(domain).read_bytes())
     path = '/index.html?q=one%20two'
-    assert http(domain, path).endswith(f'\n301\nhttps://{domain}{path}'.encode())
+    # HTTP and HTTPS sockets can switch worker generations at different times.
+    redirect = f'\n301\nhttps://{domain}{path}'.encode()
+    wait_for(lambda: http(domain, path).endswith(redirect), f'{domain} did not redirect to HTTPS')
     assert http(domain, '/.well-known/acme-challenge/probe') == b'challenge\n200\n'
     return tls(domain)
 
 
 def defaults(domain):
     wait_for(lambda: http(domain).endswith(b'\n404\n'), f'HTTP default did not reject {domain}')
-    try:
-        tls(domain)
-    except ssl.SSLError as error:
-        assert error.reason == 'TLSV1_UNRECOGNIZED_NAME', error
-    else:
-        raise AssertionError(f'Default HTTPS accepted {domain}')
+    def rejects_sni():
+        try:
+            tls(domain)
+        except ssl.SSLError as error:
+            return error.reason == 'TLSV1_UNRECOGNIZED_NAME'
+        return False
+
+    wait_for(rejects_sni, f'Default HTTPS did not reject {domain}')
 
 
 def services():
@@ -140,6 +144,7 @@ def unavailable_acme():
 def lifecycle():
     print(run('nginx', '-v').stdout.decode().strip(), flush=True)
     print(run('certbot', '--version').stdout.decode().strip(), flush=True)
+    print(run('dpkg-query', '-W', 'nginx', 'certbot').stdout.decode(), end='', flush=True)
     assert domains() == [FIRST, SECOND]
     assert MARKER.is_file()
     marker = MARKER.stat().st_mtime_ns
