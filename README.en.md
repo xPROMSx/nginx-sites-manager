@@ -27,4 +27,4 @@ Certbot automatically renews certificates through `certbot.timer`. **Status** sh
 
 ## Checks
 
-GitHub Actions shows the checks for each commit. The test suite covers static checks and one Ubuntu 24.04 lifecycle with KVM, systemd and the Pebble ACME server. Public Let's Encrypt and a real VPS are outside that scenario. [GitHub Actions](https://github.com/xPROMSx/nginx-sites-manager/actions)
+Installation and the site lifecycle were verified in a disposable Ubuntu 24.04 VM with the Pebble ACME server. The run covered ten sites, retrying issuance and removal after failures, a changed TLS serial after renewal, and a cold boot. Draft PR #1 records the run. [Verification results](https://github.com/xPROMSx/nginx-sites-manager/pull/1)
