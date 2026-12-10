@@ -6,24 +6,53 @@ A terminal menu for 1–10 static sites on one Ubuntu 24.04 server. Each entered
 
 ## Installation
 
-Use a clean Ubuntu 24.04 server with systemd and `sudo` access. First-time setup replaces the web configuration and clears the default `/var/www/html` directory. Point your domains to the server and allow inbound TCP on ports 80 and 443. Any published AAAA record must point to the same server over working IPv6. Configure DNS and network rules with your provider.
+Use a clean VPS with Ubuntu 24.04, systemd and `sudo` access. First-time setup prepares the entire web server for management by NGINX Sites Manager. Existing sites and files in the directories listed below will be deleted.
+
+The installer replaces `/etc/nginx/nginx.conf` and clears these directories:
+
+- `/etc/nginx/conf.d/`
+- `/etc/nginx/sites-available/`
+- `/etc/nginx/sites-enabled/`
+- `/var/www/html/`
+- `/var/www/nginx-sites/`
+- `/var/www/acme/`
+
+The manager creates a Certbot deploy hook at `/etc/letsencrypt/renewal-hooks/deploy/nginx-sites-manager`.
+
+Before running the installer, point your domains to the server and allow inbound TCP on ports 80 and 443. Any published AAAA record must point to the same server over working IPv6 with Nginx reachable. Configure DNS and network rules with your provider.
+
+The download requires `curl`. If it is missing, run `sudo apt update && sudo apt install curl` on the server.
 
 Run over SSH. The command using `main` is for use after the first PR is merged.
 
 ```bash
-installer=$(mktemp)
-curl -fsSL https://raw.githubusercontent.com/xPROMSx/nginx-sites-manager/main/nginx-sites-manager.sh -o "$installer" &&
-    sudo bash "$installer"
-rm -f "$installer"
+(
+    installer=$(mktemp) || exit $?
+    trap 'rm -f -- "$installer" || :' EXIT
+    curl -fsSL https://raw.githubusercontent.com/xPROMSx/nginx-sites-manager/main/nginx-sites-manager.sh -o "$installer" &&
+        sudo bash "$installer"
+)
 ```
 
 Select Russian or English, choose how many sites to add, and enter domain names such as `example.com`. Certbot requests Let's Encrypt certificates and automatically accepts the CA's terms.
 
 ## Manage sites
 
-Open the menu with `sudo nginx-sites-manager`. Upload your files to `/var/www/nginx-sites/<domain>/public_html` and replace `index.html`. **List sites** shows the address, status and directory. Enter an existing HTTP domain under **Add site** to retry issuance while keeping the uploaded files. **Remove site** deletes the selected site's certificate and all its files after confirmation.
+Open the menu with `sudo nginx-sites-manager`. **List sites** shows the address, status and directory. Enter an existing HTTP domain under **Add site** to retry issuance while keeping the uploaded files. **Remove site** deletes the selected site's certificate and all its files after confirmation.
 
-Certbot automatically renews certificates through `certbot.timer`. **Status** shows the local service state. See `/var/log/letsencrypt/letsencrypt.log` for issuance or renewal failures.
+### Upload files
+
+The site directory is `/var/www/nginx-sites/<domain>/public_html/`. It belongs to root. Over SFTP or with WinSCP, upload the contents of your site folder, including `index.html`, to a folder named `site-upload` in your home directory on the server. The file should be at `~/site-upload/index.html`.
+
+Then sign in over SSH with the same account and copy the contents using `sudo`. Replace `example.com` in the example with the domain you added in the manager. The command copies the files directly into `public_html/` and replaces any existing files with the same names, including `index.html`.
+
+```bash
+sudo cp -R -- "$HOME/site-upload/." /var/www/nginx-sites/example.com/public_html/
+```
+
+### Certificates
+
+Let's Encrypt certificates renew automatically through `certbot.timer`. Expiration reminder emails are not configured. If issuance or renewal fails, check `/var/log/letsencrypt/letsencrypt.log`. **Status** shows the local service state.
 
 ## Checks
 
