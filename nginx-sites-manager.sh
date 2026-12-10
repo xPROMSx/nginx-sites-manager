@@ -99,7 +99,7 @@ apply_nginx() {
 prepare() {
     [[ ! -f $INITIALIZED ]] || return 0
     checked apt-get update </dev/null &&
-        DEBIAN_FRONTEND=noninteractive checked apt-get -o DPkg::Lock::Timeout=120 install -y             --no-install-recommends nginx certbot ca-certificates curl openssl util-linux </dev/null || return 1
+        DEBIAN_FRONTEND=noninteractive checked apt-get -o DPkg::Lock::Timeout=120 -o Dpkg::Options::=--force-confold install -y             --no-install-recommends nginx certbot ca-certificates curl openssl util-linux </dev/null || return 1
     checked rm -rf -- /etc/nginx/conf.d "$AVAILABLE" "$ENABLED" /var/www/html "$WEB" "$ACME" &&
         checked install -d -m 0755 /etc/nginx/conf.d "$AVAILABLE" "$ENABLED" "$WEB"           "$ACME" "$ACME/.well-known" "$ACME/.well-known/acme-challenge" "$LE/renewal-hooks/deploy" "$STATE" || return 1
     checked atomic_write /etc/nginx/nginx.conf 0644 <<'NGINX' || return 1
