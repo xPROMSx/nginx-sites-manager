@@ -26,9 +26,6 @@ jobs:
     name: Fresh Ubuntu 24.04
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    env:
-      NSM_ROOTFS_CACHE: ${{ runner.temp }}/nsm-cache/rootfs.tar
-      NSM_ARTIFACTS: ${{ runner.temp }}/nsm-artifacts
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +33,9 @@ jobs:
           persist-credentials: false
       - name: Prepare hosted KVM
         run: |
+          NSM_ARTIFACTS="$RUNNER_TEMP/nsm-artifacts"
           mkdir -p "$NSM_ARTIFACTS"
+          printf 'NSM_ARTIFACTS=%s\nNSM_ROOTFS_CACHE=%s\n' "$NSM_ARTIFACTS" "$RUNNER_TEMP/nsm-cache/rootfs.tar" >> "$GITHUB_ENV"
           git rev-parse HEAD > "$NSM_ARTIFACTS/sha.txt"
           exec > >(tee "$NSM_ARTIFACTS/host.log") 2>&1
           sudo apt-get update
