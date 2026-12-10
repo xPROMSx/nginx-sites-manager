@@ -3,14 +3,19 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import subprocess
 
 
 def preflight():
+    device_path = '/dev/kvm'
+    # Hosted setup can change device permissions between the preflight and QEMU.
+    if os.environ.get('NSM_HOSTED_KVM') == '1' and not os.access(device_path, os.R_OK | os.W_OK):
+        subprocess.run(['sudo', '-n', 'setfacl', '-m', f'u:{os.getuid()}:rw', device_path], check=True)
     cpus = len(os.sched_getaffinity(0))
     if cpus < 4:
         raise RuntimeError('VM acceptance requires at least four available CPUs')
     try:
-        with open('/dev/kvm', 'r+b') as device:
+        with open(device_path, 'r+b') as device:
             version = fcntl.ioctl(device, 0xAE00, 0)  # KVM_GET_API_VERSION
             if version != 12:
                 raise RuntimeError('Unsupported KVM API version')

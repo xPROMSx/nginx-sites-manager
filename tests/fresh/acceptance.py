@@ -8,6 +8,8 @@ import subprocess
 import sys
 import time
 
+from kvm import preflight
+
 WORK = Path(sys.argv[1])
 
 
@@ -36,6 +38,7 @@ def require(phase, command, *, timeout=90, data=None, tty=False):
 
 
 def boot(phase):
+    preflight()
     memory = os.environ.get('NSM_VM_RAM_MIB', '3072')
     cpus = os.environ.get('NSM_VM_CPUS', '2')
     with (WORK / f'{phase}-console.log').open('wb') as serial, \
