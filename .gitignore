@@ -1,0 +1,10 @@
+.artifacts/
+__pycache__/
+*.log
+*.raw
+*.qcow2
+*.tar.gz
+*.tmp
+*.key
+*.pem
+known_hosts
